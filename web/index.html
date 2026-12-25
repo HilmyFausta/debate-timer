@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KPU HMTC 2027 — Debate Timer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #141418;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+      padding: 16px;
+    }
+    body.transparent {
+      background: transparent;
+    }
+    .card {
+      background: rgba(14, 14, 18, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 14px 18px 16px;
+      width: 100%;
+      max-width: 390px;
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+    .card.mini {
+      max-width: 240px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .card.mini .header,
+    .card.mini .menu-box {
+      display: none !important;
+    }
+    .title {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.72);
+      letter-spacing: 0.4px;
+    }
+    .icon-btns {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.10);
+      border-radius: 999px;
+      width: 26px;
+      height: 26px;
+      font-size: 13px;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .timer {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 6px 0 8px;
+      color: #fff;
+    }
+    .card.mini .timer {
+      font-size: 24px;
+      margin: 0;
+    }
+    .timer.warn { color: #f9c74f; }
+    .timer.done { color: #ff5c5c; }
+    .mini-controls {
+      display: none;
+      gap: 6px;
+    }
+    .card.mini .mini-controls {
+      display: flex;
+    }
+    .menu-box.hidden { display: none; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.10);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .primary { background: #3584e4; }
+    .primary:hover { background: #4a95eb; }
+    input[type="number"] {
+      width: 58px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      text-align: center;
+    }
+    .unit { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+    #pauseHeaderBtn { display: none; }
+    .running #pauseHeaderBtn { display: inline-flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+  <div id="card" class="card">
+    <div class="header">
+      <span class="title" id="appTitle">KPU HMTC 2027</span>
+      <div class="icon-btns">
+        <button class="icon-btn" id="pauseHeaderBtn" title="Pause (Spasi)">⏸</button>
+        <button class="icon-btn" id="miniBtn" title="Mode Mini">—</button>
+      </div>
+    </div>
+
+    <div id="timer" class="timer">05:00</div>
+
+    <div class="mini-controls">
+      <button class="icon-btn" id="miniPlayBtn">▶</button>
+      <button class="icon-btn" id="expandBtn" title="Mode Penuh">▢</button>
+    </div>
+
+    <div id="menuBox" class="menu-box">
+      <div class="row" id="presets">
+        <button class="ctrl-btn" data-min="5">5m</button>
+        <button class="ctrl-btn" data-min="10">10m</button>
+        <button class="ctrl-btn" data-min="15">15m</button>
+        <button class="ctrl-btn" data-min="30">30m</button>
+        <button class="ctrl-btn" data-min="40">40m</button>
+      </div>
+      <div class="row">
+        <input id="minInput" type="number" min="0" max="180" value="5" />
+        <span class="unit">m</span>
+        <input id="secInput" type="number" min="0" max="59" value="0" />
+        <span class="unit">s</span>
+        <button class="ctrl-btn" id="setBtn">Set</button>
+      </div>
+      <div class="row">
+        <button class="ctrl-btn primary" id="startBtn">Start</button>
+        <button class="ctrl-btn" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('transparent') === '1') {
+      document.body.classList.add('transparent');
+    }
+    if (params.get('title')) {
+      document.getElementById('appTitle').textContent = params.get('title');
+      document.title = params.get('title');
+    }
+
+    let totalSeconds = 5 * 60;
+    let remainingSeconds = totalSeconds;
+    let running = false;
+    let compact = false;
+    let intervalId = null;
+    let audioCtx = null;
+
+    const card = document.getElementById('card');
+    const timerEl = document.getElementById('timer');
+    const menuBox = document.getElementById('menuBox');
+    const startBtn = document.getElementById('startBtn');
+    const miniPlayBtn = document.getElementById('miniPlayBtn');
+    const minInput = document.getElementById('minInput');
+    const secInput = document.getElementById('secInput');
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, startOffset, duration, gainVal = 0.25) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + startOffset;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playBeep() {
+      ensureAudio();
+      playTone(880, 0, 0.14, 0.25);
+    }
+
+    function playAlarm() {
+      ensureAudio();
+      let t = 0;
+      for (let i = 0; i < 4; i++) {
+        playTone(1046, t, 0.18, 0.30); t += 0.24;
+        playTone(1046, t, 0.18, 0.30); t += 0.24;
+        playTone(1318, t, 0.22, 0.32); t += 0.27;
+      }
+    }
+
+    function updateDisplay() {
+      const sign = remainingSeconds < 0 ? '-' : '';
+      const abs = Math.abs(remainingSeconds);
+      const m = String(Math.floor(abs / 60)).padStart(2, '0');
+      const s = String(abs % 60).padStart(2, '0');
+      timerEl.textContent = `${sign}${m}:${s}`;
+      timerEl.classList.remove('warn', 'done');
+      if (remainingSeconds <= 0) timerEl.classList.add('done');
+      else if (remainingSeconds <= 30) timerEl.classList.add('warn');
+
+      card.classList.toggle('running', running);
+      card.classList.toggle('mini', compact);
+      menuBox.classList.toggle('hidden', running);
+      startBtn.textContent = running ? 'Pause' : 'Start';
+      miniPlayBtn.textContent = running ? '⏸' : '▶';
+    }
+
+    function stop() {
+      running = false;
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      updateDisplay();
+    }
+
+    function toggleRun() {
+      ensureAudio();
+      if (running) {
+        stop();
+      } else {
+        running = true;
+        intervalId = setInterval(() => {
+          remainingSeconds -= 1;
+          if (remainingSeconds === 3 || remainingSeconds === 2 || remainingSeconds === 1) {
+            playBeep();
+          } else if (remainingSeconds === 0) {
+            playAlarm();
+          }
+          updateDisplay();
+        }, 1000);
+        updateDisplay();
+      }
+    }
+
+    function reset() {
+      stop();
+      remainingSeconds = totalSeconds;
+      updateDisplay();
+    }
+
+    function setCustom(m, s) {
+      stop();
+      totalSeconds = Math.max(1, m * 60 + s);
+      remainingSeconds = totalSeconds;
+      minInput.value = m;
+      secInput.value = s;
+      updateDisplay();
+    }
+
+    document.querySelectorAll('[data-min]').forEach(btn => {
+      btn.addEventListener('click', () => setCustom(Number(btn.dataset.min), 0));
+    });
+    document.getElementById('setBtn').addEventListener('click', () => {
+      const m = Math.max(0, parseInt(minInput.value || '0', 10));
+      const s = Math.max(0, Math.min(59, parseInt(secInput.value || '0', 10)));
+      setCustom(m, s);
+    });
+    startBtn.addEventListener('click', toggleRun);
+    miniPlayBtn.addEventListener('click', toggleRun);
+    document.getElementById('pauseHeaderBtn').addEventListener('click', toggleRun);
+    document.getElementById('resetBtn').addEventListener('click', reset);
+    document.getElementById('miniBtn').addEventListener('click', () => { compact = true; updateDisplay(); });
+    document.getElementById('expandBtn').addEventListener('click', () => { compact = false; updateDisplay(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleRun();
+      } else if (e.key === 'r' || e.key === 'R') {
+        reset();
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
